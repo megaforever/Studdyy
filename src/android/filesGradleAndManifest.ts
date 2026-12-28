@@ -577,21 +577,14 @@ StudyCore never silently requests or abuses Android permissions. Every permissio
 
 | Permission | What it enables | Fallback if denied |
 | :--- | :--- | :--- |
-| **Usage Access** | Reads foreground package transitions via \`UsageStatsManager\` / \`UsageEvents\` to track time spent in distracting apps during focus sessions. | Timer continues normally without app-usage logs. |
+| **Usage Access** | Detects recent foreground-app transitions through \`UsageStatsManager\` when Accessibility is unavailable. It is a fallback detector, not continuous per-app usage tracking. | Timer continues without app interception. |
 | **Accessibility Service** | Optional faster detection of blocked foreground apps. It does **not** read screen text, passwords, or messages. Android/OEM software may disable it, so check its status after updates. | Usage Access polling remains available but can be slower. |
 | **Notifications** | Displays persistent foreground session countdown & break completion alerts. | Timer still tracks accurately using \`SystemClock.elapsedRealtime()\`. |
-| **Device Admin (Optional)** | Allows Android to register \`StudyDeviceAdminReceiver\`. **Important:** Standard Device Administrator permission **cannot** block other apps on modern Android. | Strict Focus Mode relies on Usage Access + Accessibility instead. |
-| **Device Owner (Optional Advanced)** | Enables genuine **Lock Task Mode** (\`startLockTask()\`) on dedicated managed devices. Must be provisioned intentionally via ADB on a fresh device with no accounts. | Not required for normal student use. |
+| **Device Admin / Device Owner** | Helper and receiver scaffolding are present, but the current build does not expose an activation flow or start Lock Task Mode. Standard Device Admin alone cannot block apps. | Not used by normal Strict Focus sessions. |
 
-## 4. Optional Managed-Device Lock Task Mode (ADB)
+## 4. Device Owner / Lock Task status
 
-Only use this on a **dedicated, factory-reset study device** with no personal Google accounts added:
-
-\`\`\`bash
-adb shell dpm set-device-owner com.studycore.app/.receivers.StudyDeviceAdminReceiver
-\`\`\`
-
-The current build does not provide an in-app Device Owner removal control or automatically activate Lock Task Mode. Do not provision Device Owner on your everyday phone; the helper is an advanced scaffold and needs an explicit in-app opt-in flow before it can safely be used.
+Lock Task Mode is not active in this build. Do not provision Device Owner for this version; a safe implementation needs an explicit opt-in, clear exit controls, and recovery instructions.
 
 ## 5. Emergency & Recovery Guarantees
 
