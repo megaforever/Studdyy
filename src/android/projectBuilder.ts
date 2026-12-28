@@ -61,11 +61,11 @@ export async function downloadAndroidProjectZip(
   target: BuildTarget = 'codeonthego'
 ): Promise<string> {
   const zip = new JSZip();
-  const root = zip.folder('StudyCore');
-  if (!root) return '';
 
+  // Write directly at ZIP root so mobile extractors (MIUI File Manager, ZArchiver)
+  // don't double-nest StudyCore/StudyCore/ and hide settings.gradle.kts / app/.
   for (const file of files) {
-    root.file(file.path, file.content);
+    zip.file(file.path, file.content);
   }
 
   const filename =

@@ -372,6 +372,12 @@ android.nonTransitiveRClass=true`;
             </h2>
             <dl className="mt-4 grid gap-4 md:grid-cols-2 text-xs">
               <div>
+                <dt className="font-semibold text-[#E6E9F0]">No application module found</dt>
+                <dd className="mt-1 leading-relaxed text-[#949FB5]">
+                  Make sure you opened the folder that directly contains <code className="font-mono text-[#E6E9F0]">settings.gradle.kts</code> and <code className="font-mono text-[#E6E9F0]">app/</code> (not a double-nested parent folder). Then run a full <strong>Gradle Sync</strong> and check Build Output — any sync error (missing SDK 35, offline first sync, or missing <code className="font-mono text-[#E6E9F0]">gradlew</code>) hides the <code className="font-mono text-[#E6E9F0]">:app</code> module.
+                </dd>
+              </div>
+              <div>
                 <dt className="font-semibold text-[#E6E9F0]">Process killed (Signal 9)</dt>
                 <dd className="mt-1 leading-relaxed text-[#949FB5]">
                   Disable Android 13 Phantom Process Killer via ADB above, close background apps, and lower <code className="font-mono text-[#E6E9F0]">-Xmx768m</code> to <code className="font-mono text-[#E6E9F0]">-Xmx512m</code> in <code className="font-mono text-[#E6E9F0]">gradle.properties</code>.
@@ -387,12 +393,6 @@ android.nonTransitiveRClass=true`;
                 <dt className="font-semibold text-[#E6E9F0]">SDK location not found</dt>
                 <dd className="mt-1 leading-relaxed text-[#949FB5]">
                   Create <code className="font-mono text-[#E6E9F0]">local.properties</code> in the project root with <code className="font-mono text-[#E6E9F0]">sdk.dir=&lt;ANDROID_HOME&gt;</code> using the path printed by <code className="font-mono text-[#E6E9F0]">echo $ANDROID_HOME</code>.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-[#E6E9F0]">aapt2 binary error on ARM64</dt>
-                <dd className="mt-1 leading-relaxed text-[#949FB5]">
-                  Confirm <code className="font-mono text-[#E6E9F0]">buildToolsVersion = "35.0.0"</code> matches the ARM64-patched <code className="font-mono text-[#E6E9F0]">aapt2</code> supplied by Code on the Go instead of an x86 desktop binary.
                 </dd>
               </div>
             </dl>

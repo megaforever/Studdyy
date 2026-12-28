@@ -5,16 +5,10 @@ export const KOTLIN_DSL_GRADLE_FILES: AndroidFileEntry[] = [
     path: 'settings.gradle.kts',
     language: 'gradle',
     category: 'Gradle & Build',
-    description: 'Root Kotlin DSL settings preserving Google, Maven Central, and Gradle Plugin Portal repositories.',
+    description: 'Root Kotlin DSL settings declaring repositories and the :app application module cleanly.',
     content: `pluginManagement {
     repositories {
-        google {
-            content {
-                includeGroupByRegex("com\\\\.android.*")
-                includeGroupByRegex("com\\\\.google.*")
-                includeGroupByRegex("androidx.*")
-            }
-        }
+        google()
         mavenCentral()
         gradlePluginPortal()
     }
@@ -36,7 +30,7 @@ include(":app")
     path: 'build.gradle.kts',
     language: 'gradle',
     category: 'Gradle & Build',
-    description: 'Root Kotlin DSL build script using version catalog alias pinned to AGP 8.9.2.',
+    description: 'Root Kotlin DSL build script declaring AGP 8.9.2 using version catalog alias.',
     content: `// Top-level build file for StudyCore (Code on the Go compatible — AGP 8.9.2)
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -56,8 +50,7 @@ tasks.register<Delete>("clean") {
 agp = "8.9.2"
 
 [libraries]
-# Intentionally empty: StudyCore uses standard Android SDK APIs (API 26–35) only,
-# avoiding heavy Maven downloads and keeping 4 GB RAM builds fast and reliable.
+# StudyCore uses standard Android SDK APIs (API 26–35) only.
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -67,7 +60,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
     path: 'app/build.gradle.kts',
     language: 'gradle',
     category: 'Gradle & Build',
-    description: 'App module Kotlin DSL build script keeping Java 17, XML layouts, API 26–35, and zero Compose/Kotlin migration.',
+    description: 'App module Kotlin DSL script without hardcoded buildToolsVersion so AGP 8.9.2 auto-selects installed build-tools.',
     content: `plugins {
     alias(libs.plugins.android.application)
 }
@@ -75,7 +68,6 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android {
     namespace = "com.studycore.app"
     compileSdk = 35
-    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.studycore.app"
@@ -105,12 +97,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        buildConfig = false
-        compose = false
-        viewBinding = false
     }
 
     lint {
@@ -144,7 +130,6 @@ kotlin.compiler.execution.strategy=in-process
 # Pure Android SDK (no AndroidX needed for StudyCore)
 android.useAndroidX=false
 android.nonTransitiveRClass=true
-android.defaults.buildfeatures.buildconfig=false
 `,
   },
   {
@@ -217,11 +202,11 @@ adb shell /system/bin/device_config put activity_manager max_phantom_processes 2
 
 The ZIP includes the pinned Gradle wrapper properties and checksum, but does not bundle the generated wrapper launcher script/JAR. Use Code on the Go's Gradle integration or its installed Gradle executable from the project root:
 
-```bash
+\`\`\`bash
 gradle --version
 gradle assembleDebug --no-parallel --max-workers=1
 gradle assembleRelease --no-parallel --max-workers=1
-```
+\`\`\`
 
 ### APK Output Locations
 - Debug APK: \`app/build/outputs/apk/debug/app-debug.apk\`
@@ -232,7 +217,7 @@ gradle assembleRelease --no-parallel --max-workers=1
 - **\`Signal 9\` / daemon killed**: Run the Phantom Process Killer ADB commands above, close all other apps, and lower \`-Xmx768m\` to \`-Xmx512m\` in \`gradle.properties\`.
 - **\`OutOfMemoryError: Java heap space\`**: Raise \`-Xmx768m\` to \`-Xmx896m\` only after closing background apps; keep \`org.gradle.workers.max=1\`.
 - **\`SDK location not found\`**: Create \`local.properties\` with \`sdk.dir=<your Code on the Go ANDROID_HOME path>\` (check with \`echo $ANDROID_HOME\`).
-- **\`aapt2\` errors**: Ensure \`buildToolsVersion = "35.0.0"\` matches the ARM64-compatible \`aapt2\` bundled with Code on the Go.
+- **\`aapt2\` errors**: Leave \`buildToolsVersion\` unset in \`app/build.gradle.kts\` so AGP 8.9.2 auto-selects the ARM64-compatible build-tools bundled with Code on the Go.
 `,
   },
 ];
