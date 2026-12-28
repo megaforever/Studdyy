@@ -192,6 +192,7 @@ import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
+import android.os.Build;
 import android.os.Process;
 
 public class AppUsageTracker {
@@ -204,11 +205,21 @@ public class AppUsageTracker {
     public boolean hasUsageAccess() {
         AppOpsManager appOps = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
         if (appOps == null) return false;
-        int mode = appOps.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                Process.myUid(),
-                context.getPackageName()
-        );
+        int mode;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            mode = appOps.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(),
+                    context.getPackageName()
+            );
+        } else {
+            // unsafeCheckOpNoThrow was added in API 29; use its older equivalent on API 26–28.
+            mode = appOps.checkOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(),
+                    context.getPackageName()
+            );
+        }
         return mode == AppOpsManager.MODE_ALLOWED;
     }
 
@@ -228,9 +239,12 @@ public class AppUsageTracker {
         UsageEvents.Event event = new UsageEvents.Event();
         String lastPackage = null;
         long lastTs = 0L;
+        int foregroundEventType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? UsageEvents.Event.ACTIVITY_RESUMED
+                : UsageEvents.Event.MOVE_TO_FOREGROUND;
         while (events.hasNextEvent()) {
             events.getNextEvent(event);
-            if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED && event.getTimeStamp() >= lastTs) {
+            if (event.getEventType() == foregroundEventType && event.getTimeStamp() >= lastTs) {
                 lastTs = event.getTimeStamp();
                 lastPackage = event.getPackageName();
             }
