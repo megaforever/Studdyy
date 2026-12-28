@@ -639,20 +639,17 @@ public class RestrictionActivity extends Activity {
     description: 'Permissions onboarding screen explaining each optional Android permission before launching system settings.',
     content: `package com.studycore.app.activities;
 
-import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.admin.DevicePolicyManager;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.view.accessibility.AccessibilityManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.studycore.app.R;
-import com.studycore.app.accessibility.FocusAccessibilityService;
 import com.studycore.app.restrictions.AppUsageTracker;
 import com.studycore.app.restrictions.DevicePolicyHelper;
 
@@ -684,7 +681,7 @@ public class PermissionsActivity extends Activity {
                 () -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
 
         addRow("Accessibility Service (Optional)",
-                isAccessibilityServiceEnabled() ? "Enabled" : "Off — Usage Access fallback available",
+                usage.isAccessibilityServiceEnabled() ? "Enabled" : "Off — Usage Access fallback available",
                 "Provides faster foreground-app detection. Android or an OEM may turn it off; Usage Access remains a separate fallback.",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
@@ -706,25 +703,6 @@ public class PermissionsActivity extends Activity {
                     i.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_description));
                     startActivity(i);
                 });
-    }
-
-    private boolean isAccessibilityServiceEnabled() {
-        AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
-        if (manager == null) return false;
-
-        for (AccessibilityServiceInfo service : manager.getEnabledAccessibilityServiceList(
-                AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
-            if (service.getResolveInfo() == null || service.getResolveInfo().serviceInfo == null) {
-                continue;
-            }
-            String packageName = service.getResolveInfo().serviceInfo.packageName;
-            String serviceName = service.getResolveInfo().serviceInfo.name;
-            if (getPackageName().equals(packageName)
-                    && FocusAccessibilityService.class.getName().equals(serviceName)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void addRow(String title, String status, String explanation, Runnable onOpen) {
