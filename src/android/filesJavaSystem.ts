@@ -188,15 +188,20 @@ public class FocusProfileManager {
     description: 'Queries UsageStatsManager and UsageEvents to observe the current foreground app when permission is granted.',
     content: `package com.studycore.app.restrictions;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.os.Build;
 import android.os.Process;
+import android.view.accessibility.AccessibilityManager;
+
+import com.studycore.app.accessibility.FocusAccessibilityService;
 
 public class AppUsageTracker {
     private final Context context;
+    private long lastForegroundEventTimestamp = 0L;
 
     public AppUsageTracker(Context context) {
         this.context = context.getApplicationContext();
@@ -223,8 +228,24 @@ public class AppUsageTracker {
         return mode == AppOpsManager.MODE_ALLOWED;
     }
 
+    public boolean isAccessibilityServiceEnabled() {
+        AccessibilityManager manager = (AccessibilityManager) context.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (manager == null) return false;
+        for (AccessibilityServiceInfo service : manager.getEnabledAccessibilityServiceList(
+                AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            if (service.getResolveInfo() == null || service.getResolveInfo().serviceInfo == null) continue;
+            String packageName = service.getResolveInfo().serviceInfo.packageName;
+            String serviceName = service.getResolveInfo().serviceInfo.name;
+            if (context.getPackageName().equals(packageName)
+                    && FocusAccessibilityService.class.getName().equals(serviceName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
-     * Returns the most recent foreground package observed inside the last windowMs,
+     * Returns the most recent NEW foreground package observed inside the last windowMs,
      * or null if Usage Access is revoked or no transition occurred.
      */
     public String queryForegroundPackage(long windowMs) {
@@ -244,10 +265,15 @@ public class AppUsageTracker {
                 : UsageEvents.Event.MOVE_TO_FOREGROUND;
         while (events.hasNextEvent()) {
             events.getNextEvent(event);
-            if (event.getEventType() == foregroundEventType && event.getTimeStamp() >= lastTs) {
+            if (event.getEventType() == foregroundEventType
+                    && event.getTimeStamp() > lastForegroundEventTimestamp
+                    && event.getTimeStamp() >= lastTs) {
                 lastTs = event.getTimeStamp();
                 lastPackage = event.getPackageName();
             }
+        }
+        if (lastTs > lastForegroundEventTimestamp) {
+            lastForegroundEventTimestamp = lastTs;
         }
         return lastPackage;
     }
@@ -620,6 +646,8 @@ public class FocusTimerService extends Service {
         if (now - lastPollMs < 2500L) return;
         lastPollMs = now;
         if (!prefs.isStrictFocusActive() || prefs.isPaused() || prefs.isBreakPhase()) return;
+        // Usage Access is only the fallback; avoid duplicate interceptions when Accessibility is active.
+        if (usageTracker.isAccessibilityServiceEnabled()) return;
         String pkg = usageTracker.queryForegroundPackage(6000L);
         if (restrictionManager.shouldBlockPackage(pkg)) {
             restrictionManager.interceptBlockedApp(pkg);
