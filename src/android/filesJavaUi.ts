@@ -423,7 +423,6 @@ import com.studycore.app.database.StudyDatabaseHelper;
 import com.studycore.app.models.FocusProfile;
 import com.studycore.app.models.Subject;
 import com.studycore.app.preferences.FocusPreferences;
-import com.studycore.app.restrictions.DevicePolicyHelper;
 import com.studycore.app.services.FocusTimerService;
 import com.studycore.app.timer.StudySessionManager;
 import com.studycore.app.utils.Constants;
@@ -640,7 +639,6 @@ public class RestrictionActivity extends Activity {
     content: `package com.studycore.app.activities;
 
 import android.app.Activity;
-import android.app.admin.DevicePolicyManager;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -673,11 +671,10 @@ public class PermissionsActivity extends Activity {
     private void renderCards() {
         container.removeAllViews();
         AppUsageTracker usage = new AppUsageTracker(this);
-        DevicePolicyHelper policy = new DevicePolicyHelper(this);
 
         addRow("Usage Access",
                 usage.hasUsageAccess() ? "Granted" : "Not granted (fallback: timer only)",
-                "Detects foreground app transitions to measure time in blocked apps during focus sessions.",
+                "Detects recent foreground-app transitions as a fallback when Accessibility is off; this is not continuous per-app usage tracking.",
                 () -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
 
         addRow("Accessibility Service (Optional)",
@@ -694,15 +691,6 @@ public class PermissionsActivity extends Activity {
                     startActivity(i);
                 });
 
-        addRow("Device Admin / Lock Task (Advanced)",
-                policy.isDeviceOwner() ? "Device Owner Active" : (policy.isDeviceAdminActive() ? "Admin Only (cannot block apps)" : "Not configured"),
-                "Standard Device Admin alone cannot block apps. True Lock Task Mode requires intentional ADB Device Owner provisioning on a dedicated device.",
-                () -> {
-                    Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
-                    i.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, policy.getAdminComponent());
-                    i.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_description));
-                    startActivity(i);
-                });
     }
 
     private void addRow(String title, String status, String explanation, Runnable onOpen) {
