@@ -126,7 +126,6 @@ public class AppInfoAdapter extends BaseAdapter {
 
 import android.app.Activity;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -649,7 +648,6 @@ import android.widget.TextView;
 
 import com.studycore.app.R;
 import com.studycore.app.restrictions.AppUsageTracker;
-import com.studycore.app.restrictions.DevicePolicyHelper;
 
 public class PermissionsActivity extends Activity {
     private LinearLayout container;
@@ -678,7 +676,7 @@ public class PermissionsActivity extends Activity {
                 () -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
 
         addRow("Accessibility Service (Optional)",
-                usage.isAccessibilityServiceEnabled() ? "Enabled" : "Off — Usage Access fallback available",
+                usage.isAccessibilityServiceEnabled() ? "Enabled" : (usage.hasUsageAccess() ? "Off — Usage Access fallback available" : "Off — enable Usage Access for fallback"),
                 "Provides faster foreground-app detection. Android or an OEM may turn it off; Usage Access remains a separate fallback.",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
