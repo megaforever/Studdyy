@@ -11,6 +11,7 @@ import { SimulatorHarness } from './components/SimulatorHarness';
 import { TopBar } from './components/TopBar';
 import { createInitialStore, DEFAULT_ACTIVE_TIMER } from './data/seedData';
 import type {
+  BuildTarget,
   FocusProfile,
   InstalledApp,
   PermissionState,
@@ -41,6 +42,7 @@ function loadStore(): StudyCoreStore {
 export default function App() {
   const [store, setStore] = useState<StudyCoreStore>(loadStore);
   const [activeView, setActiveView] = useState<WorkbenchView>('simulator');
+  const [buildTarget, setBuildTarget] = useState<BuildTarget>('codeonthego');
   const [phoneRoute, setPhoneRoute] = useState<PhoneRoute>(() => {
     const initial = loadStore();
     return initial.activeTimer.isRunning
@@ -56,7 +58,10 @@ export default function App() {
     reason: string;
   } | null>(null);
 
-  const androidFiles = useMemo(() => getAllAndroidProjectFiles(), []);
+  const androidFiles = useMemo(
+    () => getAllAndroidProjectFiles(buildTarget),
+    [buildTarget]
+  );
   const projectStats = useMemo(() => getProjectStats(androidFiles), [androidFiles]);
 
   const showToast = useCallback((message: string) => {
@@ -373,14 +378,14 @@ export default function App() {
   const handleExportZip = useCallback(async () => {
     setIsExporting(true);
     try {
-      await downloadAndroidProjectZip(androidFiles);
-      showToast(`Exported StudyCore-ZeroStudio-Android.zip (${projectStats.totalFiles} files).`);
+      const filename = await downloadAndroidProjectZip(androidFiles, buildTarget);
+      showToast(`Exported ${filename} (${projectStats.totalFiles} files).`);
     } catch {
       showToast('Failed to generate ZIP archive. Please try again.');
     } finally {
       setIsExporting(false);
     }
-  }, [androidFiles, projectStats.totalFiles, showToast]);
+  }, [androidFiles, buildTarget, projectStats.totalFiles, showToast]);
 
   const handleTogglePermission = useCallback((key: keyof PermissionState) => {
     setStore((prev) => {
@@ -451,7 +456,8 @@ export default function App() {
             <div className="flex flex-col gap-3 border-b border-[#242A38] pb-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
                 <h1 className="text-2xl font-bold tracking-tight text-[#E6E9F0] sm:text-3xl">
-                  Offline-first Android study lockdown, ready for ZeroStudio
+                  Offline-first Android study lockdown, configured for{' '}
+                  {buildTarget === 'codeonthego' ? 'Code on the Go' : 'ZeroStudio'}
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-[#949FB5]">
                   Test StudyCore’s Strict Focus Mode, Pomodoro cycles, app whitelists, and restriction screen directly below—then inspect or export the complete Java and XML Gradle project.
@@ -462,7 +468,7 @@ export default function App() {
                 <span aria-hidden="true">·</span>
                 <span>Gradle 8.11.1</span>
                 <span aria-hidden="true">·</span>
-                <span>JDK 17</span>
+                <span>{buildTarget === 'codeonthego' ? 'Kotlin DSL' : 'Groovy DSL'}</span>
                 <span aria-hidden="true">·</span>
                 <span>API 26–35</span>
               </div>
@@ -534,19 +540,29 @@ export default function App() {
         {activeView === 'explorer' && (
           <ProjectExplorer
             files={androidFiles}
+            buildTarget={buildTarget}
+            onSelectBuildTarget={setBuildTarget}
             onExportZip={handleExportZip}
             isExporting={isExporting}
           />
         )}
 
-        {activeView === 'guide' && <BuildGuideView />}
+        {activeView === 'guide' && (
+          <BuildGuideView
+            buildTarget={buildTarget}
+            onSelectBuildTarget={setBuildTarget}
+          />
+        )}
       </main>
 
       <footer className="mt-12 border-t border-[#242A38] py-6">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-2 px-4 text-xs text-[#667188] sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <span>StudyCore · Native Java &amp; XML · Zero backend or AI dependencies</span>
           <span>
-            {projectStats.totalFiles} source files · Built for ZeroStudio v20250701-NoChatai
+            {projectStats.totalFiles} source files · Configured for{' '}
+            {buildTarget === 'codeonthego'
+              ? 'Code on the Go (Kotlin DSL · 4 GB RAM)'
+              : 'ZeroStudio v20250701-NoChatai'}
           </span>
         </div>
       </footer>

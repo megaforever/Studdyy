@@ -1,5 +1,7 @@
 export type WorkbenchView = 'simulator' | 'explorer' | 'guide';
 
+export type BuildTarget = 'codeonthego' | 'zerostudio';
+
 export type PhoneTab = 'home' | 'statistics' | 'subjects' | 'settings';
 
 export type PhoneRoute =
@@ -153,7 +155,7 @@ export interface StudyCoreStore {
 
 export interface AndroidFileEntry {
   path: string;
-  language: 'java' | 'xml' | 'gradle' | 'properties' | 'markdown' | 'text';
+  language: 'java' | 'xml' | 'gradle' | 'properties' | 'toml' | 'markdown' | 'text';
   category:
     | 'Gradle & Build'
     | 'Manifest & Config'

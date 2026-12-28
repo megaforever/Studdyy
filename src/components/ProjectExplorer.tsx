@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, FileCode2, Search } from 'lucide-react';
 import { downloadSingleFile, getProjectStats } from '../android/projectBuilder';
-import type { AndroidFileEntry } from '../types';
+import type { AndroidFileEntry, BuildTarget } from '../types';
 
 interface ProjectExplorerProps {
   files: AndroidFileEntry[];
+  buildTarget: BuildTarget;
+  onSelectBuildTarget: (target: BuildTarget) => void;
   onExportZip: () => void;
   isExporting: boolean;
 }
@@ -21,6 +23,8 @@ const CATEGORIES: Array<'All' | AndroidFileEntry['category']> = [
 
 export function ProjectExplorer({
   files,
+  buildTarget,
+  onSelectBuildTarget,
   onExportZip,
   isExporting,
 }: ProjectExplorerProps) {
@@ -75,15 +79,45 @@ export function ProjectExplorer({
             {stats.totalFiles} files · {stats.javaCount} Java classes · {stats.xmlCount} XML layouts & resources · {stats.totalLines.toLocaleString()} lines
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onExportZip}
-          disabled={isExporting}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#323A4D] bg-[#141821] px-4 py-2 text-xs font-semibold text-[#E6E9F0] whitespace-nowrap shrink-0 transition-colors hover:border-[#5B8CFF] hover:text-white disabled:opacity-60"
-        >
-          <Download className="h-4 w-4 text-[#5B8CFF]" aria-hidden="true" />
-          <span>{isExporting ? 'Bundling ZIP...' : 'Download Complete ZIP'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div
+            role="group"
+            aria-label="Gradle DSL format"
+            className="inline-flex rounded-lg border border-[#242A38] bg-[#141821] p-1"
+          >
+            <button
+              type="button"
+              onClick={() => onSelectBuildTarget('codeonthego')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                buildTarget === 'codeonthego'
+                  ? 'bg-[#5B8CFF] text-[#0B0E14] font-semibold'
+                  : 'text-[#949FB5] hover:text-[#E6E9F0]'
+              }`}
+            >
+              Code on the Go (.kts)
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectBuildTarget('zerostudio')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                buildTarget === 'zerostudio'
+                  ? 'bg-[#5B8CFF] text-[#0B0E14] font-semibold'
+                  : 'text-[#949FB5] hover:text-[#E6E9F0]'
+              }`}
+            >
+              ZeroStudio (.gradle)
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onExportZip}
+            disabled={isExporting}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#323A4D] bg-[#141821] px-4 py-2 text-xs font-semibold text-[#E6E9F0] whitespace-nowrap shrink-0 transition-colors hover:border-[#5B8CFF] hover:text-white disabled:opacity-60"
+          >
+            <Download className="h-4 w-4 text-[#5B8CFF]" aria-hidden="true" />
+            <span>{isExporting ? 'Bundling ZIP...' : 'Download Complete ZIP'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Category Filter Buttons */}

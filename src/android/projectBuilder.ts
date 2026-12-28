@@ -1,15 +1,31 @@
 import JSZip from 'jszip';
-import type { AndroidFileEntry } from '../types';
-import { GRADLE_AND_MANIFEST_FILES } from './filesGradleAndManifest';
+import type { AndroidFileEntry, BuildTarget } from '../types';
+import {
+  GRADLE_AND_MANIFEST_FILES,
+  KOTLIN_DSL_GRADLE_FILES,
+} from './filesGradleAndManifest';
 import { RESOURCE_FILES } from './filesResources';
 import { LAYOUT_FILES } from './filesLayouts';
 import { JAVA_CORE_FILES } from './filesJavaCore';
 import { JAVA_SYSTEM_FILES } from './filesJavaSystem';
 import { JAVA_UI_FILES } from './filesJavaUi';
 
-export function getAllAndroidProjectFiles(): AndroidFileEntry[] {
+export function getAllAndroidProjectFiles(
+  target: BuildTarget = 'codeonthego'
+): AndroidFileEntry[] {
+  const sharedManifestAndProguard = GRADLE_AND_MANIFEST_FILES.filter(
+    (f) =>
+      f.path === 'app/proguard-rules.pro' ||
+      f.path === 'app/src/main/AndroidManifest.xml'
+  );
+
+  const buildFiles =
+    target === 'codeonthego'
+      ? [...KOTLIN_DSL_GRADLE_FILES, ...sharedManifestAndProguard]
+      : GRADLE_AND_MANIFEST_FILES;
+
   return [
-    ...GRADLE_AND_MANIFEST_FILES,
+    ...buildFiles,
     ...RESOURCE_FILES,
     ...LAYOUT_FILES,
     ...JAVA_CORE_FILES,
@@ -22,7 +38,10 @@ export function getProjectStats(files: AndroidFileEntry[]) {
   const javaCount = files.filter((f) => f.language === 'java').length;
   const xmlCount = files.filter((f) => f.language === 'xml').length;
   const gradleCount = files.filter(
-    (f) => f.language === 'gradle' || f.language === 'properties'
+    (f) =>
+      f.language === 'gradle' ||
+      f.language === 'properties' ||
+      f.language === 'toml'
   ).length;
   const totalLines = files.reduce(
     (sum, f) => sum + f.content.split('\n').length,
@@ -38,25 +57,32 @@ export function getProjectStats(files: AndroidFileEntry[]) {
 }
 
 export async function downloadAndroidProjectZip(
-  files: AndroidFileEntry[]
-): Promise<void> {
+  files: AndroidFileEntry[],
+  target: BuildTarget = 'codeonthego'
+): Promise<string> {
   const zip = new JSZip();
   const root = zip.folder('StudyCore');
-  if (!root) return;
+  if (!root) return '';
 
   for (const file of files) {
     root.file(file.path, file.content);
   }
 
+  const filename =
+    target === 'codeonthego'
+      ? 'StudyCore-CodeOnTheGo-KotlinDSL.zip'
+      : 'StudyCore-ZeroStudio-Android.zip';
+
   const blob = await zip.generateAsync({ type: 'blob' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'StudyCore-ZeroStudio-Android.zip';
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return filename;
 }
 
 export function downloadSingleFile(file: AndroidFileEntry): void {

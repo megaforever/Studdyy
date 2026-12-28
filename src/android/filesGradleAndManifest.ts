@@ -1,5 +1,240 @@
 import type { AndroidFileEntry } from '../types';
 
+export const KOTLIN_DSL_GRADLE_FILES: AndroidFileEntry[] = [
+  {
+    path: 'settings.gradle.kts',
+    language: 'gradle',
+    category: 'Gradle & Build',
+    description: 'Root Kotlin DSL settings preserving Google, Maven Central, and Gradle Plugin Portal repositories.',
+    content: `pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\\\.android.*")
+                includeGroupByRegex("com\\\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "StudyCore"
+include(":app")
+`,
+  },
+  {
+    path: 'build.gradle.kts',
+    language: 'gradle',
+    category: 'Gradle & Build',
+    description: 'Root Kotlin DSL build script using version catalog alias pinned to AGP 8.9.2.',
+    content: `// Top-level build file for StudyCore (Code on the Go compatible — AGP 8.9.2)
+plugins {
+    alias(libs.plugins.android.application) apply false
+}
+
+tasks.register<Delete>("clean") {
+    delete(rootProject.layout.buildDirectory)
+}
+`,
+  },
+  {
+    path: 'gradle/libs.versions.toml',
+    language: 'toml',
+    category: 'Gradle & Build',
+    description: 'Gradle version catalog pinning AGP 8.9.2 with zero third-party runtime dependencies.',
+    content: `[versions]
+agp = "8.9.2"
+
+[libraries]
+# Intentionally empty: StudyCore uses standard Android SDK APIs (API 26–35) only,
+# avoiding heavy Maven downloads and keeping 4 GB RAM builds fast and reliable.
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+`,
+  },
+  {
+    path: 'app/build.gradle.kts',
+    language: 'gradle',
+    category: 'Gradle & Build',
+    description: 'App module Kotlin DSL build script keeping Java 17, XML layouts, API 26–35, and zero Compose/Kotlin migration.',
+    content: `plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = "com.studycore.app"
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
+
+    defaultConfig {
+        applicationId = "com.studycore.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "android.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            isDebuggable = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = false
+        compose = false
+        viewBinding = false
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+dependencies {
+    // Zero external runtime libraries: compiles rapidly and offline in Code on the Go.
+}
+`,
+  },
+  {
+    path: 'gradle.properties',
+    language: 'properties',
+    category: 'Gradle & Build',
+    description: 'Low-memory Gradle flags tuned for a 4 GB RAM Redmi Note 11 running Android 13 (MIUI).',
+    content: `# Tuned for 4 GB RAM Android 13 (Redmi Note 11 / MIUI) in Code on the Go
+org.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=384m -XX:+UseG1GC -Dfile.encoding=UTF-8
+org.gradle.daemon=true
+org.gradle.parallel=false
+org.gradle.workers.max=1
+org.gradle.caching=false
+org.gradle.vfs.watch=false
+org.gradle.configureondemand=false
+
+# Keep Kotlin DSL script evaluation inside the single Gradle JVM
+kotlin.compiler.execution.strategy=in-process
+
+# Pure Android SDK (no AndroidX needed for StudyCore)
+android.useAndroidX=false
+android.nonTransitiveRClass=true
+android.defaults.buildfeatures.buildconfig=false
+`,
+  },
+  {
+    path: 'gradle/wrapper/gradle-wrapper.properties',
+    language: 'properties',
+    category: 'Gradle & Build',
+    description: 'Gradle wrapper pinned to Gradle 8.11.1 to pair with AGP 8.9.2.',
+    content: `distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+networkTimeout=15000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+`,
+  },
+  {
+    path: 'README_CODE_ON_THE_GO.md',
+    language: 'markdown',
+    category: 'Documentation',
+    description: 'Verified Code on the Go setup, 4 GB RAM Redmi Note 11 tuning, SDK 35 steps, build commands, and troubleshooting.',
+    content: `# StudyCore — Code on the Go Configuration Guide (4 GB RAM / Android 13)
+
+This configuration preserves your exact existing stack without downgrading or migrating anything:
+
+- **Android Gradle Plugin**: \`8.9.2\`
+- **Gradle Wrapper**: \`8.11.1\`
+- **Source / Target Compatibility**: **Java 17** (built cleanly by Code on the Go's bundled **JDK 21**)
+- **Language & UI**: **Java + XML layouts** (no Kotlin source conversion, no Jetpack Compose)
+- **Build Scripts**: **Gradle Kotlin DSL** (\`*.gradle.kts\` + \`gradle/libs.versions.toml\`)
+- **SDK Levels**: \`compileSdk = 35\`, \`targetSdk = 35\`, \`minSdk = 26\`
+- **Target Device**: Redmi Note 11 · **4 GB RAM** · Android 13 (MIUI)
+
+## 1. Compatibility Assessment
+
+- **AGP 8.9.2 & Gradle 8.11.1**: Supported by Code on the Go (official AGP range starts at \`7.3.0\` through \`8.11.0\`+, up to \`9.3.1\` on newer builds).
+- **JDK**: Code on the Go ships bundled with **JDK 21** rather than standalone JDK 17. Because JDK 21 is backward-compatible with \`JavaVersion.VERSION_17\` bytecode and officially supported by Gradle 8.11.1 + AGP 8.9.2, keep \`compileOptions\` at **VERSION_17**.
+- **Kotlin DSL & Version Catalogs**: Supported (\`settings.gradle.kts\`, \`build.gradle.kts\`, \`app/build.gradle.kts\`, \`gradle/libs.versions.toml\`).
+- **RAM Limitation**: Code on the Go recommends ~**4 GB free RAM** (1.5 GB free minimum). On a **4 GB total RAM** Redmi Note 11, close background apps, apply the tuned \`gradle.properties\`, and tame MIUI/Android 13 process killing below.
+
+## 2. Verify / Install Android SDK 35 in Code on the Go
+
+Inside Code on the Go's built-in terminal (if \`android-35\` or \`build-tools;35.0.0\` is missing):
+
+\`\`\`bash
+yes | sdkmanager --licenses
+sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "cmdline-tools;latest"
+\`\`\`
+
+Verify installed packages:
+
+\`\`\`bash
+sdkmanager --list_installed
+java -version
+\`\`\`
+
+## 3. Low-RAM & MIUI / Android 13 Setup (Redmi Note 11)
+
+1. **MIUI Battery Saver**: App Info → Code on the Go → Battery Saver → **No restrictions**.
+2. **Autostart**: App Info → Enable **Autostart** and lock Code on the Go in Recents.
+3. **Android 13 Phantom Process Killer** (run once via wireless ADB if builds die with \`Signal 9\`):
+
+\`\`\`bash
+adb shell settings put global settings_enable_monitor_phantom_procs false
+adb shell /system/bin/device_config put activity_manager max_phantom_processes 2147483647
+\`\`\`
+
+## 4. Build Commands (Using Gradle Wrapper)
+
+\`\`\`bash
+chmod +x gradlew
+./gradlew --version
+./gradlew assembleDebug --no-parallel --max-workers=1
+./gradlew assembleRelease --no-parallel --max-workers=1
+\`\`\`
+
+### APK Output Locations
+- Debug APK: \`app/build/outputs/apk/debug/app-debug.apk\`
+- Release APK (unsigned until you sign it): \`app/build/outputs/apk/release/app-release-unsigned.apk\`
+
+## 5. Quick Troubleshooting
+
+- **\`Signal 9\` / daemon killed**: Run the Phantom Process Killer ADB commands above, close all other apps, and lower \`-Xmx768m\` to \`-Xmx512m\` in \`gradle.properties\`.
+- **\`OutOfMemoryError: Java heap space\`**: Raise \`-Xmx768m\` to \`-Xmx896m\` only after closing background apps; keep \`org.gradle.workers.max=1\`.
+- **\`SDK location not found\`**: Create \`local.properties\` with \`sdk.dir=<your Code on the Go ANDROID_HOME path>\` (check with \`echo $ANDROID_HOME\`).
+- **\`aapt2\` errors**: Ensure \`buildToolsVersion = "35.0.0"\` matches the ARM64-compatible \`aapt2\` bundled with Code on the Go.
+`,
+  },
+];
+
 export const GRADLE_AND_MANIFEST_FILES: AndroidFileEntry[] = [
   {
     path: 'settings.gradle',
