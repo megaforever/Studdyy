@@ -1,0 +1,6 @@
+{
+  "name": "StudyCore — Native Android Study Lockdown",
+  "description": "Offline-first native Java and XML Android study lockdown and productivity app for ZeroStudio, featuring an interactive mobile simulator, Strict Focus Mode, source explorer, and one-click Gradle project ZIP export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
