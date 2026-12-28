@@ -213,14 +213,15 @@ adb shell settings put global settings_enable_monitor_phantom_procs false
 adb shell /system/bin/device_config put activity_manager max_phantom_processes 2147483647
 \`\`\`
 
-## 4. Build Commands (Using Gradle Wrapper)
+## 4. Build Commands (Code on the Go Gradle integration)
 
-\`\`\`bash
-chmod +x gradlew
-./gradlew --version
-./gradlew assembleDebug --no-parallel --max-workers=1
-./gradlew assembleRelease --no-parallel --max-workers=1
-\`\`\`
+The ZIP includes the pinned Gradle wrapper properties and checksum, but does not bundle the generated wrapper launcher script/JAR. Use Code on the Go's Gradle integration or its installed Gradle executable from the project root:
+
+```bash
+gradle --version
+gradle assembleDebug --no-parallel --max-workers=1
+gradle assembleRelease --no-parallel --max-workers=1
+```
 
 ### APK Output Locations
 - Debug APK: \`app/build/outputs/apk/debug/app-debug.apk\`
@@ -577,9 +578,8 @@ StudyCore never silently requests or abuses Android permissions. Every permissio
 | Permission | What it enables | Fallback if denied |
 | :--- | :--- | :--- |
 | **Usage Access** | Reads foreground package transitions via \`UsageStatsManager\` / \`UsageEvents\` to track time spent in distracting apps during focus sessions. | Timer continues normally without app-usage logs. |
-| **Accessibility Service** | Optional instant detection of blocked foreground apps to launch \`RestrictionActivity\`. Does **not** read screen text, passwords, or messages. | Falls back to UsageStats polling reminder notifications. |
+| **Accessibility Service** | Optional faster detection of blocked foreground apps. It does **not** read screen text, passwords, or messages. Android/OEM software may disable it, so check its status after updates. | Usage Access polling remains available but can be slower. |
 | **Notifications** | Displays persistent foreground session countdown & break completion alerts. | Timer still tracks accurately using \`SystemClock.elapsedRealtime()\`. |
-| **Overlay (Optional)** | Guidance for Android background-activity launch restrictions on strict OEM skins. | Uses full-screen Activity intent & notification fallback. |
 | **Device Admin (Optional)** | Allows Android to register \`StudyDeviceAdminReceiver\`. **Important:** Standard Device Administrator permission **cannot** block other apps on modern Android. | Strict Focus Mode relies on Usage Access + Accessibility instead. |
 | **Device Owner (Optional Advanced)** | Enables genuine **Lock Task Mode** (\`startLockTask()\`) on dedicated managed devices. Must be provisioned intentionally via ADB on a fresh device with no accounts. | Not required for normal student use. |
 
@@ -591,8 +591,7 @@ Only use this on a **dedicated, factory-reset study device** with no personal Go
 adb shell dpm set-device-owner com.studycore.app/.receivers.StudyDeviceAdminReceiver
 \`\`\`
 
-To remove Device Owner status at any time:
-- Open StudyCore → Settings → Managed Device → **Disable Device Owner**, or run \`adb shell dpm remove-active-admin com.studycore.app/.receivers.StudyDeviceAdminReceiver\`.
+The current build does not provide an in-app Device Owner removal control or automatically activate Lock Task Mode. Do not provision Device Owner on your everyday phone; the helper is an advanced scaffold and needs an explicit in-app opt-in flow before it can safely be used.
 
 ## 5. Emergency & Recovery Guarantees
 
